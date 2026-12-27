@@ -62,7 +62,6 @@ def mark_job(job_id: int, success: bool) -> str:
         if success:
             job.status = Status.DONE
         elif job.attempts < 4:
-            job.attempts += 1
             job.status = Status.QUEUED
             job.next_run_at = datetime.now(timezone.utc) + timedelta(seconds=job.attempts)
         else:
