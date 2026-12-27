@@ -1,5 +1,10 @@
 from contextlib import asynccontextmanager
-from src.service import create_job_service, get_job_service, get_jobs
+from src.service import (
+    create_job_service,
+    get_job_service,
+    get_jobs,
+    reset_running_jobs,
+)
 from src.models import Job, JobCreate
 from src.worker import queue_worker
 from src.db import init_db, SessionDep
@@ -12,6 +17,7 @@ import uvicorn
 async def lifespan(app: FastAPI):
     print("Initializing database...")
     init_db()
+    reset_running_jobs()
     worker = asyncio.create_task(queue_worker())
     yield
     worker.cancel()
@@ -42,6 +48,7 @@ def get_job(job_id: int, session: SessionDep):
             status_code=404,
             detail="Job not Found"
         )
+    return job
 
 
 def dev():

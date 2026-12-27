@@ -11,7 +11,7 @@ def create_job_service(job: Job, session: SessionDep) -> Job:
     session.refresh(job)
     return job.id
 
-def get_job_service(job_id: str, session: SessionDep) -> Job:
+def get_job_service(job_id: int, session: SessionDep) -> Job:
     q = select(Job).where(Job.id == job_id)
     job = session.exec(q).first()
     return job
@@ -69,3 +69,14 @@ def mark_job(job_id: int, success: bool) -> str:
         session.add(job)
         session.commit()
         return job.id
+
+
+def reset_running_jobs() -> int:
+    with Session(engine) as session:
+        statement = select(Job).where(Job.status == Status.RUNNING)
+        jobs = session.exec(statement).all()
+        for job in jobs:
+            job.status = Status.QUEUED
+            session.add(job)
+        session.commit()
+        return len(jobs)
