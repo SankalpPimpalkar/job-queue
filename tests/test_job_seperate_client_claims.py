@@ -17,9 +17,8 @@ def engine(monkeypatch):
 
 def test_job_seperate_client_claim(engine):
     with Session(engine) as session:
-        session.add(Job(client_id="test1", payload={}))
-        session.add(Job(client_id="test2", payload={}))
-        session.add(Job(client_id="test3", payload={}))
+        for i in range(3):
+            session.add(Job(client_id=f"test{i}", payload={}))
         session.commit()
 
     claimed_ids = []

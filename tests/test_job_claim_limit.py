@@ -25,8 +25,12 @@ def test_job_claim_limit(engine):
     j2 = service.claim_next_job()
     j3 = service.claim_next_job()
 
+    assert j1 is not None
+    assert j2 is not None
+    assert j1 != j2
     assert j3 is None
 
     service.mark_job(j1, success=True)
     j3 = service.claim_next_job()
     assert j3 is not None
+    assert j3 not in {j1, j2}

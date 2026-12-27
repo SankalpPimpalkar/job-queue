@@ -19,7 +19,7 @@ def get_job_service(job_id: str, session: SessionDep) -> Job:
 def get_jobs(client_id: str, session: SessionDep) -> List[Job]:
     statement = select(Job).where(
         Job.client_id == client_id, 
-        (Job.created_at - datetime.now(timezone.utc)) <= timedelta(minutes=1)
+        Job.created_at >= (datetime.now(timezone.utc) - timedelta(minutes=1))
     )
     return session.exec(statement).all()
 
