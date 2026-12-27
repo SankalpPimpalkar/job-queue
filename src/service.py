@@ -1,22 +1,27 @@
 from sqlmodel import select, func, col
 from src.db import SessionDep, Session, engine
-from src.settings import settings
 from src.models import Job, Status
 from typing import List
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 
 def create_job_service(job: Job, session: SessionDep) -> Job:
     session.add(job)
     session.commit()
     session.refresh(job)
-    return job
+    return job.id
 
 def get_job_service(job_id: str, session: SessionDep) -> Job:
     q = select(Job).where(Job.id == job_id)
     job = session.exec(q).first()
     return job
 
+def get_jobs(client_id: str, session: SessionDep) -> List[Job]:
+    statement = select(Job).where(
+        Job.client_id == client_id, 
+        (Job.created_at - datetime.now(timezone.utc)) <= timedelta(minutes=1)
+    )
+    return session.exec(statement).all()
 
 def get_next_job(session: Session) -> Job | None:
     busy_clients = (
@@ -57,8 +62,9 @@ def mark_job(job_id: int, success: bool) -> str:
         if success:
             job.status = Status.DONE
         elif job.attempts < 4:
+            job.attempts += 1
             job.status = Status.QUEUED
-            job.next_run_at = datetime.now(timezone.utc)
+            job.next_run_at = datetime.now(timezone.utc) + timedelta(seconds=job.attempts)
         else:
             job.status = Status.FAILED
         session.add(job)

@@ -1,9 +1,9 @@
 from contextlib import asynccontextmanager
-from src.service import create_job_service, get_job_service
+from src.service import create_job_service, get_job_service, get_jobs
 from src.models import Job, JobCreate
 from src.worker import queue_worker
 from src.db import init_db, SessionDep
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 import asyncio
 import uvicorn
 
@@ -25,6 +25,12 @@ app = FastAPI(lifespan=lifespan)
 @app.post("/jobs")
 def create_job(job: JobCreate, session: SessionDep):
     new_job = Job.model_validate(job)
+    existing_jobs = get_jobs(client_id=job.client_id, session=session)
+    if len(existing_jobs) == 10:
+        return HTTPException(
+            status_code=429,
+            detail="Your quota of creating jobs has been exceeded. Try again later",
+        )
     return create_job_service(job=new_job, session=session)
 
 
